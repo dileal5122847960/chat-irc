@@ -16,6 +16,18 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { playTone } from '../common.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import { NativeBiometric } from '@capgo/capacitor-native-biometric';
+
+/** Huella (o rostro) del teléfono para desbloquear la app. Solo en Android/iOS. */
+export const biometric = {
+  async available() {
+    if (!isNative) return false;
+    try { return !!(await NativeBiometric.isAvailable({ useFallback: false })).isAvailable; } catch { return false; }
+  },
+  async verify({ title, reason, cancel }) {
+    try { await NativeBiometric.verifyIdentity({ title, reason, subtitle: '', negativeButtonText: cancel, maxAttempts: 5 }); return true; } catch { return false; }
+  },
+};
 
 export const isNative = Capacitor.isNativePlatform();
 const desktop = typeof window !== 'undefined' ? window.chamuflacDesktop : null; // app de Windows (Electron)

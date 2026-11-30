@@ -30,7 +30,7 @@ import { APP_NAME, logoSvg, flag } from '../brand.js';
 import { esc, icon, verified, nickStyle, avatar, time, linkify, loopTone, playTone, sounds, TONES } from '../common.js';
 import {
   isNative, isApp, isDesktop, platform, AUTH_REDIRECT, hideSplash, openExternal, closeExternal, installUpdate, initAppEvents,
-  deviceName, initPush, initLocal, notify, clearNotifications, isForeground, shareFile, saveFile, canShareFiles, shareText,
+  deviceName, initPush, initLocal, notify, clearNotifications, isForeground, shareFile, saveFile, canShareFiles, shareText, biometric,
 } from './native.js';
 
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0';
@@ -448,8 +448,12 @@ const pin = {
   async hash(p, salt) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + p)); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); },
   async set(p) { const salt = crypto.randomUUID(); store.set(pin.key(), JSON.stringify({ salt, h: await pin.hash(p, salt) })); },
   async check(p) { try { const { salt, h } = JSON.parse(store.get(pin.key())); return (await pin.hash(p, salt)) === h; } catch { return false; } },
-  clear: () => store.set(pin.key(), null),
+  clear: () => { store.set(pin.key(), null); store.set(pin.bioKey(), null); },
+  // Desbloquear también con la huella del teléfono (necesita el PIN como alternativa)
+  bioKey: () => 'pinbio:' + (state.account?.id || ''),
+  bioOn: () => store.get(pin.bioKey()) === '1',
 };
+const bioAsk = () => biometric.verify({ title: t('Desbloquear ChamuFlac'), reason: t('Usa tu huella para entrar'), cancel: t('Usar PIN') });
 let locked = false;
 /** Pantalla de bloqueo: tapa todo hasta escribir el PIN. */
 function showLock(onOk) {
@@ -461,14 +465,18 @@ function showLock(onOk) {
   el.innerHTML = `<div class="pin-card">${logoSvg(64, 'pl')}<h2>${esc(t('ChamuFlac está bloqueada'))}</h2>
     <form><input type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••" aria-label="PIN"><p class="m-msg error"></p>
     <button class="btn primary block">${esc(t('Desbloquear'))}</button></form>
+    ${pin.bioOn() ? `<button type="button" class="btn block bio-btn" data-bio>☝️ ${esc(t('Usar huella'))}</button>` : ''}
     <button type="button" class="link" data-forgot>${esc(t('¿Olvidaste el PIN?'))}</button></div>`;
   document.body.appendChild(el);
   const input = el.querySelector('input'), msg = el.querySelector('.m-msg');
-  setTimeout(() => input.focus(), 50);
+  const unlock = () => { el.remove(); locked = false; onOk?.(); };
+  const tryBio = async () => { if (await bioAsk()) unlock(); else input.focus(); };
+  el.querySelector('[data-bio]')?.addEventListener('click', tryBio);
+  if (pin.bioOn()) setTimeout(tryBio, 300); else setTimeout(() => input.focus(), 50);
   el.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();
     if (Date.now() < waitUntil) { msg.textContent = t('Espera unos segundos e inténtalo de nuevo.'); return; }
-    if (await pin.check(input.value)) { el.remove(); locked = false; onOk?.(); return; }
+    if (await pin.check(input.value)) return unlock();
     fails++; input.value = '';
     if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; msg.textContent = t('Demasiados intentos. Espera 30 segundos.'); }
     else msg.textContent = t('PIN incorrecto.');
@@ -485,8 +493,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   if (state.ready && pin.isSet() && hiddenAt && Date.now() - hiddenAt > 60000) showLock();
 });
-function pinMenu() {
+async function pinMenu() {
+  const hasBio = pin.isSet() && (await biometric.available());
   openMenu(null, pin.isSet() ? [
+    ...(hasBio ? [{ label: t('Desbloquear con huella'), lead: '☝️ ', hint: t(pin.bioOn() ? 'Activado' : 'Desactivado'), chosen: pin.bioOn(), run: async () => {
+      if (pin.bioOn()) { store.set(pin.bioKey(), null); toast(t('Desbloqueo con huella desactivado.')); return pinMenu(); }
+      if (await bioAsk()) { store.set(pin.bioKey(), '1'); toast(t('Listo: la próxima vez podés entrar con tu huella.')); }
+      pinMenu();
+    } }] : []),
     { label: t('Cambiar PIN'), icon: 'edit', run: setPinDialog },
     { label: t('Quitar el bloqueo'), icon: 'unlock', danger: true, run: async () => {
       const v = await openDialog({ title: t('Quitar el bloqueo'), fields: [{ name: 'p', label: t('PIN actual'), inputmode: 'numeric', type: 'password', max: 8 }], confirm: t('Quitar'), danger: true, validate: async ({ p }) => ((await pin.check(p)) ? '' : esc(t('PIN incorrecto.'))) });
