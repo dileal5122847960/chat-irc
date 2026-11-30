@@ -638,7 +638,7 @@ function renderClient() {
   };
   document.getElementById('cam-btn').onclick = async () => {
     const w = state.windows.get(state.active);
-    if (w?.kind !== 'dm' || w.group) return;
+    if (w?.kind !== 'dm') return;
     const f = await cameraDialog({ t, esc, icon, mode: 'photo' });
     if (f && state.windows.get(w.key)) dm.sendFile(w, f);
   };

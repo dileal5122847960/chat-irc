@@ -808,7 +808,8 @@ export function createDM(ctx) {
   /** Elegir a quién reenviar: conversaciones abiertas, grupos y amigos. */
   function forwardDialog(w, m) {
     const textual = m.kind !== 'file';
-    const wins = [...state.windows.values()].filter((x) => x.kind === 'dm' && x.key !== w.key && (x.group ? textual : true));
+    const wins = [...state.windows.values()].filter((x) => x.kind === 'dm' && x.key !== w.key);
+    void textual;
     const friends = (ctx.friendList?.() || []).filter((f) => !wins.some((x) => x.key === 'dm:' + f.number) && 'dm:' + f.number !== w.key);
     const items = [
       ...wins.map((x) => ({ key: x.key, nick: x.group ? x.group.name : x.peer.nick, av: x.group ? `<span class="avatar grp">${icon('users')}</span>` : peerAvatar(x) })),
@@ -1097,11 +1098,12 @@ export function createDM(ctx) {
   }
   function fileHtml(w, m, f) {
     if (f.once) return onceHtml(w, m, f);
+    if (f.expired) return `<div class="doc expired"><span class="doc-ico">${icon('file')}</span><span class="doc-info"><b>${esc(f.name)}</b><small>${esc(t('Ya no está disponible (los archivos de los grupos duran 7 días).'))}</small></span></div>`;
     const loading = !f.url;
     if (f.voice || f.kind === 'audio') {
       const bars = (f.wave || Array(36).fill(0.3)).map((v) => `<i style="height:${Math.max(12, Math.round(v * 100))}%"></i>`).join('');
       return `<div class="voice" ${loading ? '' : `data-src="${f.url}"`} data-dur="${f.duration || 0}">
-        <span class="voice-av">${m.mine ? myAvatar() : peerAvatar(w)}<i class="mic-mini">${icon('mic')}</i></span>
+        <span class="voice-av">${m.mine ? myAvatar() : w.group ? (ctx.photos ? ctx.photos.avatar('u:' + m.from, m.nick || '') : avatar(m.nick || '')) : peerAvatar(w)}<i class="mic-mini">${icon('mic')}</i></span>
         <button class="voice-play" aria-label="Reproducir" ${loading ? 'disabled' : ''}>${loading ? ring(f.fid) : icon('play')}</button>
         <span class="voice-track"><span class="wave">${bars}</span><small class="voice-time">${fmtDur(f.duration)}</small></span>
         <button class="voice-speed" title="Velocidad">1×</button></div>${f.transcript ? `<details class="voice-tx"><summary>${esc(t('Ver texto'))}</summary><span class="ugc">${esc(f.transcript)}</span></details>` : ''}${fileActions(f)}`;
@@ -1307,7 +1309,8 @@ export function createDM(ctx) {
     }
   }
   function sendFile(w, file, extra = {}) {
-    if (w.status !== 'open' || w.group) return;
+    if (w.group) return sendGroupFile(w, file, extra);
+    if (w.status !== 'open') return;
     if (file.size > MAX_FILE) return toast(`"${file.name}" supera el límite de 100 MB.`);
     if (w.relay && file.size > MAX_FILE_RELAY) return toast(t('Sin conexión directa, el límite por archivo es de 5 MB.'));
     if (!file.size) return;
@@ -1348,10 +1351,33 @@ export function createDM(ctx) {
     }).catch((e) => sysLine(w, 'Error al enviar el archivo: ' + esc(e.message), 'err'));
   }
 
+  /** Grupos: el archivo se cifra, se sube a la carpeta del grupo y la clave va en el mensaje. */
+  async function sendGroupFile(w, file, extra = {}) {
+    const max = ctx.groups?.MAX_GROUP_FILE || 25 * 1024 * 1024;
+    if (!file.size) return;
+    if (file.size > max) return toast(t('«{name}» supera el límite de 25 MB para los grupos.', { name: file.name }));
+    const f = { fid: crypto.randomUUID(), name: file.name || 'archivo', mime: file.type || 'application/octet-stream', size: file.size, kind: extra.voice ? 'audio' : fileKind(file.type), ...extra };
+    delete f.once;
+    const local = { ...f, blob: file };
+    addMessage(w, { mid: f.fid, mine: true, kind: 'file', file: local, ts: Date.now(), from: String(myNumber()) });
+    setTickRaw(w, f.fid, 'queued');
+    try {
+      const { path, k } = await ctx.groups.uploadFile(w.group.id, file, (p) => progress(f.fid, p));
+      const { blob, ...meta } = local; void blob;
+      const ok = await ctx.groups.send(w.group.id, { t: 'gfile', mid: f.fid, path, k, ...meta, ts: Date.now() });
+      local.url = URL.createObjectURL(file);
+      rerender(w, f.fid);
+      setTickRaw(w, f.fid, ok ? 'sent' : 'failed');
+    } catch {
+      setTickRaw(w, f.fid, 'failed');
+      toast(t('No se pudo enviar «{name}». Inténtalo de nuevo.', { name: file.name }));
+    }
+  }
+
   /* ---------------- Notas de voz (con forma de onda) ---------------- */
   let rec = null;
   async function startVoice(w) {
-    if (rec || w.status !== 'open' || w.group) return;
+    if (rec || w.status !== 'open') return;
     if (!window.MediaRecorder) return toast('Tu navegador no permite grabar audio.');
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return toast('Permite el acceso al micrófono para grabar notas de voz.'); }
@@ -1793,7 +1819,8 @@ export function createDM(ctx) {
     input.disabled = false;
     input.placeholder = t('Mensaje en {grupo}', { grupo: w.group.name });
     const tb = document.getElementById('tools-btn'); if (tb) tb.disabled = false; // juegos
-    for (const id of ['attach-btn', 'cam-btn', 'mic-btn', 'once-btn']) { const b = document.getElementById(id); if (b) { b.disabled = true; b.classList.remove('on'); } }
+    for (const id of ['attach-btn', 'cam-btn', 'mic-btn']) { const b = document.getElementById(id); if (b) b.disabled = false; }
+    const ob = document.getElementById('once-btn'); if (ob) { ob.disabled = true; ob.classList.remove('on'); } // «una vez»: solo en privados
     document.getElementById('emoji-btn').disabled = false;
   }
   async function sendGroup(w, data, local) {
@@ -1826,6 +1853,14 @@ export function createDM(ctx) {
       if (!mine && msg.lang && msg.lang !== getLang() && msg.text.trim()) msg.tr = 'offer';
     } else if (m.t === 'sticker' && STICKERS.includes(m.id)) {
       msg = { mid, mine, from, nick, kind: 'sticker', sticker: m.id, ts, ...inExtras(m, ts) };
+    } else if (m.t === 'gfile' && typeof m.path === 'string' && m.path.startsWith(g.id + '/') && typeof m.k === 'string') {
+      const kind = ['image', 'video', 'audio', 'file'].includes(m.kind) ? m.kind : 'file';
+      const f = { fid: mid, name: String(m.name || 'archivo').slice(0, 200), mime: String(m.mime || ''), size: Number(m.size) || 0, kind, voice: !!m.voice,
+        duration: Number(m.duration) || 0, wave: Array.isArray(m.wave) ? m.wave.slice(0, 48).map((v) => Math.max(0.05, Math.min(1, Number(v) || 0))) : null,
+        transcript: typeof m.transcript === 'string' ? m.transcript.slice(0, 2000) : '', fwd: !!m.fwd };
+      msg = { mid, mine, from, nick, kind: 'file', file: f, ts, ...inExtras(m, ts) };
+      ctx.groups?.downloadFile(m.path, m.k, f.mime).then((blob) => { f.blob = blob; f.url = URL.createObjectURL(blob); rerender(w, mid); })
+        .catch(() => { f.expired = true; rerender(w, mid); });
     } else return;
     if (w.typing?.from === from) { w.typing = null; if (state.active === w.key) renderHeader(w); }
     addMessage(w, msg);

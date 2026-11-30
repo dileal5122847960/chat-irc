@@ -586,7 +586,7 @@ function renderShell() {
   document.getElementById('call-video').onclick = () => cur() && dm.startCall(cur(), true);
   document.getElementById('cam-btn').onclick = async () => {
     const w = cur();
-    if (!w || w.group) return;
+    if (!w) return;
     const f = await cameraDialog({ t, esc, icon, mode: 'photo' });
     if (f && state.windows.get(w.key)) dm.sendFile(w, f);
   };

@@ -26,6 +26,7 @@ export function createGroups(ctx) {
   function start() {
     stopped = false;
     load();
+    cleanupFiles();
     clearInterval(timer);
     timer = setInterval(load, 5 * 60 * 1000);
   }
@@ -161,7 +162,7 @@ export function createGroups(ctx) {
       if (!r.error && r.data) ok = true;
     }
     // Aviso push a quien no tiene ningún dispositivo conectado (solo mensajes, no reacciones)
-    if (away.length && (msg.t === 'text' || msg.t === 'sticker')) {
+    if (away.length && (msg.t === 'text' || msg.t === 'sticker' || msg.t === 'gfile')) {
       const liveNumbers = new Set(live.map((i) => i.number));
       const notify = new Set(away.map((i) => i.number).filter((n) => n !== me() && !liveNumbers.has(n)));
       for (const n of notify) push(n, g);
@@ -197,6 +198,54 @@ export function createGroups(ctx) {
   async function ping(number) {
     const ch = supabase.channel('user:' + number, { config: { private: true } });
     try { await ch.httpSend('group', { from: me() }); } catch { /* no importa: lo verá al volver */ } finally { supabase.removeChannel(ch); }
+  }
+
+
+  /* ---------------- Archivos (fotos, videos, audios, documentos) ---------------- */
+  const MAX_GROUP_FILE = 25 * 1024 * 1024;
+  const b64 = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  /** Cifra el archivo (clave nueva) y lo sube a la carpeta del grupo. Devuelve { path, k }. */
+  async function uploadFile(id, file, onProgress) {
+    if (file.size > MAX_GROUP_FILE) throw new Error('too-big');
+    const raw = crypto.getRandomValues(new Uint8Array(32));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, await file.arrayBuffer()));
+    const body = new Uint8Array(12 + ct.length); body.set(iv); body.set(ct, 12);
+    const path = `${id}/${crypto.randomUUID()}.bin`;
+    const { data: { session } } = await supabase.auth.getSession();
+    await new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', `${ctx.SUPABASE_URL}/storage/v1/object/group-files/${path}`);
+      x.setRequestHeader('apikey', ctx.SUPABASE_KEY);
+      x.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
+      x.setRequestHeader('Content-Type', 'application/octet-stream');
+      x.setRequestHeader('x-upsert', 'false');
+      x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+      x.onload = () => (x.status < 300 ? resolve() : reject(new Error('upload ' + x.status)));
+      x.onerror = () => reject(new Error('upload'));
+      x.send(new Blob([body]));
+    });
+    await supabase.rpc('register_group_file', { p_path: path, p_size: body.length });
+    return { path, k: b64(raw) };
+  }
+  /** Baja y descifra un archivo del grupo. */
+  async function downloadFile(path, k, mime) {
+    const { data, error } = await supabase.storage.from('group-files').download(path);
+    if (error || !data) throw new Error('gone');
+    const buf = new Uint8Array(await data.arrayBuffer());
+    const key = await crypto.subtle.importKey('raw', unb64(k), 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+    return new Blob([plain], { type: mime || 'application/octet-stream' });
+  }
+  /** Borra del almacenamiento los archivos de mis grupos que ya vencieron (7 días). */
+  async function cleanupFiles() {
+    try {
+      const { data } = await supabase.rpc('expired_group_files');
+      const paths = (data || []).filter(Boolean);
+      for (let i = 0; i < paths.length; i += 100) await supabase.storage.from('group-files').remove(paths.slice(i, i + 100));
+    } catch { /* se intentará otra vez */ }
   }
 
   /* ---------------- Diálogos ---------------- */
@@ -320,5 +369,5 @@ export function createGroups(ctx) {
     ];
   }
 
-  return { start, stop, load, receiveMail, send, receipt, typing, createDialog, menuItems, list: () => [...groups.values()] };
+  return { start, stop, load, receiveMail, send, receipt, typing, createDialog, menuItems, uploadFile, downloadFile, MAX_GROUP_FILE, list: () => [...groups.values()] };
 }
