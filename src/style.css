@@ -1178,7 +1178,7 @@ button.bn-c:hover { background: #93c5fd; }
 
 /* ---------- Publicidad en una línea delgada (portada y privados) ---------- */
 .ad-carousel.thin { min-height: 0; height: 30px; margin: 4px 8px; border-radius: 8px; box-shadow: none; }
-.ad-carousel.thin .ad-slide { min-height: 0; height: 30px; padding: 0 8px; gap: 8px; cursor: pointer; }
+.ad-carousel.thin .ad-slide { min-height: 0; min-width: 0; height: 30px; padding: 0 8px; gap: 8px; cursor: pointer; }
 .ad-carousel.thin .ad-icon { font-size: .95rem; width: 20px; }
 .ad-carousel.thin .ad-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ad-carousel.thin .ad-text b { display: inline; font-size: .78rem; }
@@ -1189,6 +1189,13 @@ button.bn-c:hover { background: #93c5fd; }
 .sidebar .ad-carousel.thin .ad-slide { display: flex; padding: 0 8px; }
 /* En los privados: debajo de la cabecera, solo en conversaciones */
 #ad-slot-chat { flex: none; }
-#ad-slot-chat .ad-carousel.thin { margin: 0; border-radius: 0; height: 26px; }
-#ad-slot-chat .ad-carousel.thin .ad-slide { height: 26px; }
+#ad-slot-chat.ad-carousel.thin { margin: 0; border-radius: 0; height: 26px; }
+#ad-slot-chat.ad-carousel.thin .ad-slide { height: 26px; }
 .app:not(.in-dm) #ad-slot-chat { display: none; }
+
+/* ---------- Deslizar para responder ---------- */
+#log .bub-row { touch-action: pan-y; position: relative; }
+#log .bub-row.swiping { user-select: none; }
+.swipe-hint { position: absolute; left: -34px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--elev, rgba(127,127,127,.15)); color: var(--muted); opacity: 0; transition: background .15s, color .15s; pointer-events: none; }
+.swipe-hint .ico { width: 16px; height: 16px; }
+.swipe-hint.ready { background: var(--accent); color: #fff; }

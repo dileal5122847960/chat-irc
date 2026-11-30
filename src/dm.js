@@ -729,6 +729,55 @@ export function createDM(ctx) {
     if (!bubble || e.target.closest('a, button, img, video, input, .voice, .once, .fact, .bquote')) return;
     openActions(bubble);
   });
+  /* --- Deslizar un mensaje hacia la derecha para responderlo (como en las apps de mensajería) --- */
+  const SWIPE = 64; // px para que cuente como «responder»
+  let sw = null, swJustDone = 0;
+  document.addEventListener('pointerdown', (e) => {
+    const row = e.target.closest('#log .bub-row');
+    if (!row || e.button > 0 || e.target.closest('input, textarea, video, .msg-actions, .voice-track, .ph-zoom, .ttt-board, .c4-board, .bn-grid, .basta-form, canvas')) return;
+    const w = state.windows.get(state.active);
+    const mid = row.id?.slice(2);
+    if (!w || !w.msgs.get(mid) || w.msgs.get(mid).deleted) return;
+    sw = { row, w, mid, x0: e.clientX, y0: e.clientY, dx: 0, active: false, id: e.pointerId };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!sw || e.pointerId !== sw.id) return;
+    const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
+    if (!sw.active) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } // es desplazamiento vertical
+      if (dx < 10 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      sw.active = true;
+      sw.row.classList.add('swiping');
+      sw.hint = document.createElement('span');
+      sw.hint.className = 'swipe-hint';
+      sw.hint.innerHTML = icon('back');
+      sw.row.prepend(sw.hint);
+      closeActions();
+    }
+    sw.dx = Math.max(0, Math.min(dx, SWIPE * 1.4));
+    sw.row.style.transform = `translateX(${sw.dx}px)`;
+    const ready = sw.dx >= SWIPE;
+    if (ready && !sw.ready) { try { navigator.vibrate?.(15); } catch { /* nada */ } }
+    sw.ready = ready;
+    sw.hint.classList.toggle('ready', ready);
+    sw.hint.style.opacity = String(Math.min(1, sw.dx / SWIPE));
+  });
+  const swEnd = (e) => {
+    if (!sw || (e && e.pointerId !== sw.id)) return;
+    const { row, w, mid, active, ready, hint } = sw;
+    sw = null;
+    if (!active) return;
+    swJustDone = Date.now(); // que el «clic» al soltar no abra la barra de opciones
+    row.classList.remove('swiping');
+    row.style.transition = 'transform .18s ease';
+    row.style.transform = '';
+    setTimeout(() => { row.style.transition = ''; hint?.remove(); }, 200);
+    if (ready) setReply(w, mid);
+  };
+  document.addEventListener('pointerup', swEnd);
+  document.addEventListener('pointercancel', swEnd);
+  document.addEventListener('click', (e) => { if (Date.now() - swJustDone < 350 && e.target.closest('#log')) { e.stopPropagation(); e.preventDefault(); } }, true);
+
   // Mantener apretado (o clic derecho) abre las opciones en cualquier mensaje, también fotos, videos y audios
   document.addEventListener('contextmenu', (e) => {
     const bubble = e.target.closest('#log .bub-row .bubble');
