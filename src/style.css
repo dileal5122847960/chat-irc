@@ -1199,3 +1199,16 @@ button.bn-c:hover { background: #93c5fd; }
 .swipe-hint { position: absolute; left: -34px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--elev, rgba(127,127,127,.15)); color: var(--muted); opacity: 0; transition: background .15s, color .15s; pointer-events: none; }
 .swipe-hint .ico { width: 16px; height: 16px; }
 .swipe-hint.ready { background: var(--accent); color: #fff; }
+
+/* ---------- Publicidad: portada de la app (doble de alto, abajo de todo) ---------- */
+.ad-carousel.mid { min-height: 0; height: 56px; margin: 0; border-radius: 0; box-shadow: none; flex: none; }
+.ad-carousel.mid .ad-slide { min-height: 0; min-width: 0; height: 56px; padding: 0 12px; gap: 10px; cursor: pointer; }
+.ad-carousel.mid .ad-icon { font-size: 1.35rem; width: 28px; }
+.ad-carousel.mid .ad-text b, .ad-carousel.mid .ad-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-carousel.mid .ad-text b { font-size: .86rem; }
+.ad-carousel.mid .ad-text small { font-size: .74rem; }
+.ad-carousel.mid .ad-cta { font-size: .72rem; padding: 4px 10px; }
+.ad-carousel.mid .ad-dots { bottom: 3px; }
+.ad-carousel.mid .ad-dots button { width: 5px; height: 5px; }
+.ad-carousel.mid .ad-dots button.on { width: 10px; }
+.ad-carousel.mid .ad-label { top: 2px; right: 6px; font-size: .52rem; }

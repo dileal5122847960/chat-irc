@@ -556,7 +556,6 @@ function renderClient() {
         <button class="icon-btn" id="chan-menu" title="Opciones del canal">${icon('dots')}</button>
       </header>
       <div class="call-banner hidden" id="call-banner"></div>
-      <div id="ad-slot-chat"></div>
       <div class="chat-body">
         <div class="log" id="log"></div>
         <aside class="members" id="members"></aside>
@@ -581,6 +580,7 @@ function renderClient() {
         </div>
         <input type="file" id="file-input" multiple hidden>
       </form>
+      <div id="ad-slot-chat"></div>
     </main>
   </div>`;
   state.windows.clear();

@@ -167,3 +167,11 @@ button.m-row:active, .m-row-open:active { background: var(--hover); }
 .pin-card h2 { margin: 6px 0; font-size: 1.3rem; }
 .pin-card form { width: 100%; display: grid; gap: 10px; }
 .pin-card input { text-align: center; font-size: 1.6rem; letter-spacing: .4em; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+
+/* Publicidad abajo de todo: portada (doble de alto) y privados (línea delgada). El margen del sistema va debajo del anuncio. */
+.m-home #ad-slot { flex: none; padding-bottom: var(--sab); background: var(--panel); }
+.m-home #ad-slot .ad-slide { border-radius: 0; }
+.m-home .fab { bottom: calc(max(18px, var(--sab) + 12px) + 56px); }
+.app.in-dm #ad-slot-chat { padding-bottom: var(--sab); }
+.m-chat .composer { padding-bottom: 6px; }
+.m-home #ad-slot.ad-carousel, .app.in-dm #ad-slot-chat.ad-carousel { height: auto; }

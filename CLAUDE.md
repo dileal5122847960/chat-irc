@@ -171,8 +171,8 @@ Saldrán muchas versiones antes de la final: **todas las apps se actualizan sola
   vez en un visor sin guardar ni compartir; al cerrar (o terminar el audio) se borra y se envía `viewed` → «Abierta».
   Quien la envía tampoco conserva la imagen. (No impide capturas de pantalla.)
 - El **nick** también se cambia desde Mi perfil en la app (es de la cuenta: cambia en todos los dispositivos).
-- **Publicidad** (`src/ads.js`): **línea delgada** (`thin`) en la portada de la app, la barra lateral de la web y debajo de
-  la cabecera de privados/grupos (`#ad-slot-chat`), decisión del dueño 30-11. Hoy anuncia ChamuFlac
+- **Publicidad** (`src/ads.js`): portada de la app **abajo de todo, doble de alto** (`mid`); barra lateral de la web y **abajo de todo** en
+  privados/grupos, línea delgada `thin` debajo del cuadro de texto (`#ad-slot-chat`), decisión del dueño 30-11. Hoy anuncia ChamuFlac
   (descargas — enlaces de `app_versions` —, invitar amigos, consejos); cada app oculta su propio anuncio. Para anuncios
   reales, cambiar solo `getSlides()`.
 - **Actitud** (migración 0013): frase de hasta 140 caracteres en `user_private.attitude`, solo para amigos

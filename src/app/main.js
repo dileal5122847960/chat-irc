@@ -559,12 +559,12 @@ function renderShell() {
         <button class="icon-btn" id="menu-btn" title="Opciones">${icon('dots')}</button>
       </header>
       <div class="update-strip hidden" id="update-strip"></div>
-      <div id="ad-slot"></div>
       <nav class="m-tabs" id="m-tabs">
         <button data-tab="chats">Chats<span class="badge" id="badge-chats"></span></button>
         <button data-tab="friends">Amigos<span class="badge" id="badge-friends"></span></button>
       </nav>
       <div class="m-list" id="m-list"></div>
+      <div id="ad-slot"></div>
       <button class="fab" id="add-friend" title="Agregar amigo">${icon('user-plus')}</button>
     </section>
     <div class="app m-chat hidden" id="app">
@@ -578,7 +578,6 @@ function renderShell() {
           <button class="icon-btn" id="chat-menu" title="Opciones">${icon('dots')}</button>
         </header>
         <div class="call-banner hidden" id="call-banner"></div>
-        <div id="ad-slot-chat"></div>
         <div class="chat-body"><div class="log" id="log"></div></div>
         <form class="composer" id="input-form">
           <div class="picker hidden" id="picker"></div>
@@ -599,6 +598,7 @@ function renderShell() {
           </div>
           <input type="file" id="file-input" multiple hidden>
         </form>
+        <div id="ad-slot-chat"></div>
       </main>
     </div>
     <div class="dm-requests" id="dm-requests" aria-live="polite"></div>
@@ -669,7 +669,7 @@ function renderShell() {
   renderUpdateStrip();
   setTab(state.tab);
   const adOpts = { supabase, platform, t, esc, open: openExternal, number: () => state.account?.number, invite: inviteFriends, thin: true };
-  mountAds(document.getElementById('ad-slot'), adOpts);
+  mountAds(document.getElementById('ad-slot'), { ...adOpts, thin: false, mid: true }); // portada: doble de alto, abajo
   mountAds(document.getElementById('ad-slot-chat'), adOpts); // línea delgada también en los privados y grupos
 }
 /** Si se estaba viendo el final de la conversación, sigue pegado abajo aunque cambie el tamaño
