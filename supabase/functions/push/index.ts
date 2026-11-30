@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     let sent = 0;
     const failed: string[] = [];
     for (const t of targets) {
-      const r = await sendFcm(t.token, title, text, data, kind);
+      const r = await sendFcm(t.token, title, text, data, kind, t.platform);
       if (r === 'ok') { sent++; continue; }
       failed.push(r);
       if (r === 'gone') {
@@ -103,14 +103,20 @@ Deno.serve(async (req) => {
 /* ---------------- Firebase Cloud Messaging (HTTP v1) ---------------- */
 let cachedToken = { value: '', exp: 0 };
 
-async function sendFcm(token: string, title: string, body: string, data: Record<string, string>, kind: string) {
+async function sendFcm(token: string, title: string, body: string, data: Record<string, string>, kind: string, platform = '') {
   const sa = JSON.parse(FCM_SERVICE_ACCOUNT);
   const access = await googleAccessToken(sa);
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      message: {
+      message: (kind === 'call' && platform !== 'web') ? {
+        // Llamada en la app: SOLO datos, para que la app (aunque esté cerrada) muestre la llamada a
+        // pantalla completa sobre el bloqueo, con tono y botones Contestar / Rechazar.
+        token,
+        data: { ...data, title, body },
+        android: { priority: 'HIGH', ttl: '45s' },
+      } : {
         token,
         notification: { title, body },
         data,

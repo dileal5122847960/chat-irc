@@ -393,6 +393,7 @@ function dmContext() {
     },
     noTranscribe: isNative || isDesktop, // el reconocimiento de voz del navegador no está en las apps
     onBuzz: () => { playTone('call', 'digital'); if (isDesktop) window.chamuflacDesktop?.attention(); },
+    autoAnswer: (w) => { const a = state.autoAnswer; if (a && a.from === String(w.peer.cid) && Date.now() < a.until) { state.autoAnswer = null; return true; } return false; },
     onCallRing: (w, video) => { if (!isForeground()) notify({ title: w.peer.nick, body: t(video ? 'Videollamada entrante' : 'Llamada entrante'), peer: w.peer.cid, call: true }); },
   };
 }
@@ -1198,6 +1199,14 @@ if (import.meta.env.DEV) window.__app = { state, supabase, handleTap, openChat, 
 
 /* ---------- ¡En marcha! ---------- */
 renderSplash();
-initAppEvents({ onUrl: handleAuthUrl, onResume, onBack });
+initAppEvents({ onUrl: (url) => (url?.startsWith('com.chamuflac.app://call') ? handleCallUrl(url) : handleAuthUrl(url)), onResume, onBack });
+/** Abierta desde el aviso de llamada a pantalla completa (com.chamuflac.app://call?from=…&id=…&answer=1). */
+function handleCallUrl(url) {
+  const u = new URL(url.replace('com.chamuflac.app://call', 'https://x/call'));
+  const d = { kind: 'call', from: u.searchParams.get('from') || '', id: u.searchParams.get('id') || '', nick: u.searchParams.get('nick') || '', video: u.searchParams.get('video') === '1' };
+  if (!d.from) return;
+  if (u.searchParams.get('answer') === '1') state.autoAnswer = { from: d.from, until: Date.now() + 45000 };
+  handleTap(d);
+}
 initLocal({ onTap: (extra) => extra.from && openChat(String(extra.from)) });
 boot().catch((e) => renderError(e));

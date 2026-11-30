@@ -1525,6 +1525,7 @@ export function createDM(ctx) {
     if (state.active !== w.key) ctx.activate(w.key);
     showCallUI(w, video ? 'Videollamada entrante' : 'Llamada entrante', true);
     ctx.onCallRing?.(w, video);
+    if (ctx.autoAnswer?.(w)) acceptCall(w); // ya tocó «Contestar» en el aviso de llamada
   }
   async function acceptCall(w) {
     if (!w.call) return;
