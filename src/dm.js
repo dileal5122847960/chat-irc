@@ -284,6 +284,7 @@ export function createDM(ctx) {
   function renderHeader(w) {
     if (w.group) return renderGroupHeader(w);
     for (const id of ['call-audio', 'call-video']) document.getElementById(id)?.classList.remove('grp-hide');
+    const cvb = document.getElementById('call-video'); if (cvb) cvb.title = t('Videollamada');
     document.getElementById('win-name').innerHTML = `${peerAvatar(w)}<span class="dm-title-nick" style="${nickStyle(w.peer.nick)}">${esc(w.peer.nick)}</span>${w.peer.reg ? verified : ''}`;
     document.getElementById('topic').innerHTML = `<span class="dm-status ${w.status} ${w.relay ? 'relay' : ''}">${w.status === 'open' ? icon(w.relay ? 'unlock' : 'lock') : ''}${esc(statusText(w))}</span>`;
     const open = w.status === 'open' && !w.relay; // las llamadas necesitan conexión directa
@@ -1812,7 +1813,8 @@ export function createDM(ctx) {
     document.getElementById('topic').innerHTML = typing
       ? `<span class="dm-status open"><span class="ugc">${esc(typing)}</span> ${esc(t('está escribiendo…'))}</span>`
       : `<span class="dm-status open grp-members">${icon('lock')}<span class="ugc">${esc([t('Tú'), ...names].join(', '))}</span></span>`;
-    for (const id of ['call-audio', 'call-video']) { const b = document.getElementById(id); b.disabled = true; b.classList.add('grp-hide'); }
+    const ca = document.getElementById('call-audio'); ca.disabled = true; ca.classList.add('grp-hide');
+    const cv = document.getElementById('call-video'); cv.disabled = false; cv.classList.remove('grp-hide'); cv.title = t('Videollamada del grupo');
   }
   function syncGroupComposer(w) {
     const input = document.getElementById('input');

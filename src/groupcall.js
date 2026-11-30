@@ -14,16 +14,35 @@ const MAX_PARTICIPANTS = 8;
 
 export function createGroupCall(ctx) {
   const { state, esc, icon, avatar, toast, t } = ctx;
-  let call = null; // { w, stream, peers: Map(cid -> peer), micOn, camOn, startedAt, timer }
+  let call = null; // { w, io, stream, peers: Map(cid -> peer), micOn, camOn, startedAt, timer }
 
-  const participants = (w) => [...(w.people?.values() || [])].filter((p) => p.call);
+  /*
+   * Transporte de la llamada según dónde se hace:
+   * • Canal: presencia y señales por el canal (w.rt); identificador = clientId de la pestaña.
+   * • Grupo de amigos: lo da groups.js (ctx.groupIO): presencia del canal privado group:<id>,
+   *   identificador = número:dispositivo.
+   */
+  function io(w) {
+    if (!w) return null;
+    if (w.group) return ctx.groupIO?.(w) || null;
+    if (w.kind === 'dm' || w.key === 'status' || !w.rt) return null;
+    return {
+      self: state.clientId,
+      people: () => w.people || new Map(),
+      signal: (payload) => w.rt?.send({ type: 'broadcast', event: 'gc', payload }),
+      setInCall: () => ctx.retrack(w),
+      name: (cid) => w.people?.get(cid)?.nick,
+    };
+  }
+  const selfId = () => call?.io.self ?? state.clientId;
+  const participants = (w) => { const x = io(w); return x ? [...x.people().values()].filter((p) => p.call) : []; };
   const isActiveIn = (w) => call && call.w === w;
 
   /* ---------------- Aviso "videollamada en curso" ---------------- */
   function renderBanner(w) {
     const el = document.getElementById('call-banner');
     if (!el) return;
-    if (!w || w.kind === 'dm' || w.key === 'status') { el.classList.add('hidden'); return; }
+    if (!io(w)) { el.classList.add('hidden'); return; }
     const list = participants(w);
     if (!list.length || isActiveIn(w)) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
@@ -38,7 +57,8 @@ export function createGroupCall(ctx) {
 
   /* ---------------- Entrar / salir ---------------- */
   async function join(w) {
-    if (!w?.rt || w.kind === 'dm') return;
+    const x = io(w);
+    if (!x) return;
     if (call) { if (call.w !== w) toast(t('Ya estás en una llamada.')); else showUI(); return; }
     if (document.querySelector('.call-overlay')) return toast(t('Ya estás en una llamada.'));
     if (participants(w).length >= MAX_PARTICIPANTS) return toast(t('La videollamada está llena (máximo 8 personas).'));
@@ -49,9 +69,9 @@ export function createGroupCall(ctx) {
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); toast(t('No se pudo usar la cámara; la llamada será solo de voz.')); } catch { return toast(t('Permite el acceso al micrófono y a la cámara para llamar.')); }
     }
     await ctx.ensureIce?.();
-    call = { w, stream, peers: new Map(), micOn: true, camOn: !!stream.getVideoTracks()[0], startedAt: Date.now() };
+    call = { w, io: x, stream, peers: new Map(), micOn: true, camOn: !!stream.getVideoTracks()[0], startedAt: Date.now() };
     w.inCall = true;
-    ctx.retrack(w); // la presencia anuncia que estamos en la llamada
+    x.setInCall(true); // la presencia anuncia que estamos en la llamada
     showUI();
     call.timer = setInterval(updateTimer, 1000);
     renderBanner(w);
@@ -59,14 +79,14 @@ export function createGroupCall(ctx) {
   }
   function leave() {
     if (!call) return;
-    const w = call.w;
-    w.rt?.send({ type: 'broadcast', event: 'gc', payload: { to: '*', from: state.clientId, bye: true } });
+    const w = call.w, x = call.io;
+    x.signal({ to: '*', from: x.self, bye: true });
     clearInterval(call.timer);
     call.peers.forEach((p) => p.pc.close());
     call.stream.getTracks().forEach((tr) => tr.stop());
     call = null;
     w.inCall = false;
-    if (w.rt) ctx.retrack(w);
+    x.setInCall(false);
     document.querySelector('.call-overlay.group')?.remove();
     renderBanner(w);
   }
@@ -78,7 +98,7 @@ export function createGroupCall(ctx) {
     if (!isActiveIn(w)) return;
     const inCall = new Set(participants(w).filter((p) => !p.me).map((p) => p.cid));
     for (const cid of inCall) if (!call.peers.has(cid)) connect(cid);
-    const inChannel = new Set(w.people.keys());
+    const inChannel = new Set(call.io.people().keys());
     for (const [cid, p] of call.peers) {
       // Se suelta a quien salió de la llamada (con margen para conexiones recién creadas)
       const gone = !inChannel.has(cid) || (!inCall.has(cid) && Date.now() - p.created > 10000);
@@ -94,7 +114,7 @@ export function createGroupCall(ctx) {
   const localTrack = (kind) => (kind === 'video' ? (call.camOn ? call.stream.getVideoTracks()[0] : null) : call.stream.getAudioTracks()[0]) || null;
   function connect(cid) {
     const pc = new RTCPeerConnection({ iceServers: iceServers() });
-    const offerer = state.clientId < cid;
+    const offerer = selfId() < cid;
     const peer = { cid, pc, offerer, remote: new MediaStream(), created: Date.now(), pendingIce: [] };
     call.peers.set(cid, peer);
     pc.onicecandidate = ({ candidate }) => candidate && send(cid, { candidate });
@@ -120,7 +140,7 @@ export function createGroupCall(ctx) {
     } catch { /* la conexión se cerró */ }
   }
   function send(to, data) {
-    call?.w.rt?.send({ type: 'broadcast', event: 'gc', payload: { to, from: state.clientId, ...data } });
+    call?.io.signal({ to, from: selfId(), ...data });
   }
   function dropPeer(cid) {
     const p = call?.peers.get(cid);
@@ -131,13 +151,13 @@ export function createGroupCall(ctx) {
   }
   /** Señalización recibida por el canal. */
   async function onSignal(w, msg) {
-    if (!isActiveIn(w) || !msg.from || msg.from === state.clientId) return;
+    if (!isActiveIn(w) || !msg.from || msg.from === selfId()) return;
     if (msg.bye) return dropPeer(msg.from);
-    if (msg.to !== state.clientId) return;
+    if (msg.to !== selfId()) return;
     let peer = call.peers.get(msg.from);
     if (!peer) {
       // Puede llegar la señal antes que la actualización de presencia: basta con que esté en el canal
-      if (!w.people.has(msg.from)) return;
+      if (!call.io.people().has(msg.from)) return;
       connect(msg.from);
       peer = call.peers.get(msg.from);
     }
@@ -215,9 +235,9 @@ export function createGroupCall(ctx) {
     const grid = document.getElementById('gc-grid');
     if (!grid || !call) return;
     const wanted = [['me', state.nick, true, call.stream, call.camOn], ...[...call.peers.values()].map((p) => {
-      const person = call.w.people.get(p.cid);
+      const person = call.io.people().get(p.cid);
       const vt = p.remote.getVideoTracks()[0];
-      return [p.cid, person?.nick || '…', false, p.remote, !!(vt && !vt.muted && vt.readyState === 'live'), p.pc.connectionState];
+      return [p.cid, person?.nick || call.io.name?.(p.cid) || '…', false, p.remote, !!(vt && !vt.muted && vt.readyState === 'live'), p.pc.connectionState];
     })];
     const ids = new Set(wanted.map((x) => x[0]));
     grid.querySelectorAll('[data-tile]').forEach((tile) => { if (!ids.has(tile.dataset.tile)) tile.remove(); });

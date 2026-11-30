@@ -634,7 +634,7 @@ function renderClient() {
   document.getElementById('call-audio').onclick = () => dm.startCall(state.windows.get(state.active), false);
   document.getElementById('call-video').onclick = () => {
     const w = state.windows.get(state.active);
-    if (w?.kind === 'dm') dm.startCall(w, true); else if (w && w.key !== 'status') gc.join(w);
+    if (w?.group) gc.join(w); else if (w?.kind === 'dm') dm.startCall(w, true); else if (w && w.key !== 'status') gc.join(w);
   };
   document.getElementById('cam-btn').onclick = async () => {
     const w = state.windows.get(state.active);
@@ -1307,7 +1307,7 @@ async function webSecurity(w) {
 function channelMenu(anchor) {
   const w = state.windows.get(state.active);
   if (!w || w.key === 'status') return;
-  if (w.group) return openMenu(anchor, [...groups.menuItems(w).map((it) => (it === '-' ? it : { ...it, onClick: it.act })), '-',
+  if (w.group) return openMenu(anchor, [{ label: gc.inCall(w) ? 'Volver a la videollamada' : 'Videollamada del grupo', icon: 'video', onClick: () => gc.join(w) }, '-', ...groups.menuItems(w).map((it) => (it === '-' ? it : { ...it, onClick: it.act })), '-',
     { label: 'Exportar a PDF', icon: 'pdf', onClick: () => exportPdf(w) }], { title: `<span><b class="ugc">${esc(w.name)}</b><small>${esc(dm.statusText(w))}</small></span>` });
   if (w.kind === 'dm') {
     const open = w.status === 'open';
@@ -1623,6 +1623,15 @@ const groups = createGroups({
   avatar: (f) => photos.avatar('u:' + f.number, f.nick),
   open: (key) => activate(key),
   onChange: () => renderChanList(),
+    onCallSignal: (g, p) => { const w = state.windows.get('g:' + g.id); if (w) gc.onSignal(w, p); },
+    onPresence: (g) => { const w = state.windows.get('g:' + g.id); if (w) gc.syncPeers(w); },
+    onCallStarted: (g, nick) => {
+      const w = state.windows.get('g:' + g.id);
+      if (!w) return;
+      sys(w.key, `📹 <b class="ugc">${esc(nick)}</b> ${esc(t('inició una videollamada en el grupo.'))} <button type="button" class="link" data-gc-join>${esc(t('Unirse'))}</button>`);
+      if (state.active === w.key) gc.renderBanner(w);
+      playTone('call');
+    },
 });
 dmCtx.groups = groups;
 function openPrivate(cid) {
@@ -1750,7 +1759,7 @@ function applyRekey(w, r, local = false) {
 
 /* ---------- Videollamadas grupales ---------- */
 const participantsInCall = (w) => [...(w.people?.values() || [])].filter((p) => p.call).length;
-const gc = createGroupCall({ state, esc, icon, avatar, toast, t, ensureIce: () => loadIceServers(SUPABASE_URL, SUPABASE_KEY), retrack: (w) => w.rt?.track(myPresence(w)) });
+const gc = createGroupCall({ state, esc, icon, avatar, toast, t, ensureIce: () => loadIceServers(SUPABASE_URL, SUPABASE_KEY), retrack: (w) => w.rt?.track(myPresence(w)), groupIO: (w) => groups.callIO(w) });
 
 /* ---------- Amigos (cuentas registradas) ---------- */
 const friends = createFriends({

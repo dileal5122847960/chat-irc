@@ -15,6 +15,7 @@ import './app.css';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { createDM, loadIceServers } from '../dm.js';
+import { createGroupCall } from '../groupcall.js';
 import { createMailbox } from '../mailbox.js';
 import { createGroups } from '../groups.js';
 import { captchaToken } from '../captcha.js';
@@ -278,6 +279,7 @@ async function afterLogin(user) {
 async function logout() {
   const id = Number(store.get('deviceId:' + state.account?.id)) || null;
   if (id) await supabase.from('devices').update({ push_token: null }).eq('id', id); // sin avisos en este teléfono
+  gc?.leave();
   groups?.stop();
   moments?.stop();
   dm?.closeAll();
@@ -294,6 +296,7 @@ async function logout() {
 let dm = null;
 let groups = null;
 let moments = null;
+let gc = null;
 function enterApp() {
   const a = state.account;
   state.clientId = String(a.number);
@@ -310,8 +313,18 @@ function enterApp() {
     avatar: (f) => photos.avatar('u:' + f.number, f.nick),
     open: (key) => activate(key),
     onChange: () => renderLists(),
+    onCallSignal: (g, p) => { const w = state.windows.get('g:' + g.id); if (w) gc.onSignal(w, p); },
+    onPresence: (g) => { const w = state.windows.get('g:' + g.id); if (w) gc.syncPeers(w); },
+    onCallStarted: (g, nick) => {
+      const w = state.windows.get('g:' + g.id);
+      if (!w) return;
+      sys(w.key, `📹 <b class="ugc">${esc(nick)}</b> ${esc(t('inició una videollamada en el grupo.'))} <button type="button" class="link" data-gc-join>${esc(t('Unirse'))}</button>`);
+      if (state.active === w.key) gc.renderBanner(w);
+      playTone('call');
+    },
   });
   dctx.groups = groups;
+  gc = createGroupCall({ state, esc, icon, avatar, toast, t, ensureIce: () => loadIceServers(SUPABASE_URL, SUPABASE_KEY), retrack: () => {}, groupIO: (w) => groups.callIO(w) });
   moments = createMoments({
     supabase, mailbox, t, esc, icon, toast,
     myNumber: () => state.clientId, myNick: () => state.nick,
@@ -548,6 +561,7 @@ function renderShell() {
           <button class="icon-btn" id="call-video" title="Videollamada">${icon('video')}</button>
           <button class="icon-btn" id="chat-menu" title="Opciones">${icon('dots')}</button>
         </header>
+        <div class="call-banner hidden" id="call-banner"></div>
         <div class="chat-body"><div class="log" id="log"></div></div>
         <form class="composer" id="input-form">
           <div class="picker hidden" id="picker"></div>
@@ -583,7 +597,7 @@ function renderShell() {
   document.getElementById('chat-menu').onclick = (e) => chatMenu(e.currentTarget);
   const cur = () => state.windows.get(state.active);
   document.getElementById('call-audio').onclick = () => cur() && dm.startCall(cur(), false);
-  document.getElementById('call-video').onclick = () => cur() && dm.startCall(cur(), true);
+  document.getElementById('call-video').onclick = () => { const w = cur(); if (!w) return; if (w.group) gc.join(w); else dm.startCall(w, true); };
   document.getElementById('cam-btn').onclick = async () => {
     const w = cur();
     if (!w) return;
@@ -804,6 +818,7 @@ function activate(key) {
   log.scrollTop = log.scrollHeight;
   document.getElementById('input').disabled = false;
   dm.onActivate(w);
+  gc?.renderBanner(w);
   clearNotifications(w.peer.cid);
   renderLists();
 }
@@ -967,7 +982,7 @@ function closeChatWith(number) { const w = state.windows.get('dm:' + number); if
 function chatMenu(anchor) {
   const w = state.windows.get(state.active);
   if (!w) return;
-  if (w.group) return openMenu(anchor, [...groups.menuItems(w).map((it) => (it === '-' ? it : { ...it, run: it.act })), { label: t('Exportar a PDF'), icon: 'pdf', run: () => exportChatPdf(w) }]);
+  if (w.group) return openMenu(anchor, [{ label: t(gc.inCall(w) ? 'Volver a la videollamada' : 'Videollamada del grupo'), icon: 'video', run: () => gc.join(w) }, '-', ...groups.menuItems(w).map((it) => (it === '-' ? it : { ...it, run: it.act })), { label: t('Exportar a PDF'), icon: 'pdf', run: () => exportChatPdf(w) }]);
   openMenu(anchor, [
     ...(['closed', 'rejected', 'offline'].includes(w.status) ? [{ label: t('Volver a conectar'), icon: 'refresh', run: () => openChat(w.peer.cid) }] : []),
     { label: t('Buscar en la conversación'), icon: 'search', run: () => dm.openSearch() },

@@ -77,16 +77,30 @@ export function createGroups(ctx) {
 
   /* ---------------- Canal privado del grupo ---------------- */
   function subscribe(g) {
+    g.myKey = me() + ':' + (mailbox.deviceId() || 'x');
     const ch = supabase.channel('group:' + g.id, {
-      config: { private: true, broadcast: { self: false }, presence: { key: me() + ':' + (mailbox.deviceId() || 'x') } },
+      config: { private: true, broadcast: { self: false }, presence: { key: g.myKey } },
     });
     g.ch = ch;
     ch.on('broadcast', { event: 'm' }, ({ payload }) => onMessage(g, payload))
       .on('broadcast', { event: 'r' }, ({ payload: p }) => { if (p && isMember(g, p.from)) dm().groupReceipt(g, String(p.from), p.t === 'read' ? 'read' : 'ack', p.mids); })
       .on('broadcast', { event: 'ty' }, ({ payload: p }) => { if (p && isMember(g, p.from)) dm().groupTyping(g, String(p.from)); })
       .on('broadcast', { event: 'meta' }, () => setTimeout(load, 2000)) // tras el cambio (quien sale avisa antes de salir)
-      .on('presence', { event: 'sync' }, () => { g.online = new Set(Object.keys(ch.presenceState()).map((k) => k.split(':')[1])); })
-      .subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ at: Date.now() }); });
+      .on('broadcast', { event: 'gc' }, ({ payload: p }) => { if (p && isMember(g, String(p.from || '').split(':')[0])) ctx.onCallSignal?.(g, p); })
+      .on('presence', { event: 'sync' }, () => {
+        const st = ch.presenceState();
+        g.online = new Set(Object.keys(st).map((k) => k.split(':')[1]));
+        // Quién está conectado (por dispositivo) y quién está en la llamada del grupo
+        const before = new Set([...(g.people?.values() || [])].filter((p) => p.call).map((p) => p.cid));
+        g.people = new Map(Object.entries(st).map(([key, metas]) => {
+          const number = key.split(':')[0];
+          return [key, { cid: key, number, nick: g.members.find((m) => m.number === number)?.nick || number, call: !!metas[0]?.call, me: key === g.myKey }];
+        }));
+        const started = [...g.people.values()].find((p) => p.call && !p.me && !before.has(p.cid));
+        if (started && !g.inCall && before.size === 0) ctx.onCallStarted?.(g, started.nick);
+        ctx.onPresence?.(g);
+      })
+      .subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ at: Date.now(), call: !!g.inCall }); });
   }
   function unsubscribe(g) {
     if (g.ch) supabase.removeChannel(g.ch);
@@ -369,5 +383,19 @@ export function createGroups(ctx) {
     ];
   }
 
-  return { start, stop, load, receiveMail, send, receipt, typing, createDialog, menuItems, uploadFile, downloadFile, MAX_GROUP_FILE, list: () => [...groups.values()] };
+  /** Para groupcall.js: la llamada del grupo usa su canal privado (presencia + señales). */
+  function callIO(w) {
+    const g = groups.get(w.group?.id);
+    if (!g?.ch) return null;
+    return {
+      self: g.myKey,
+      people: () => g.people || new Map(),
+      signal: (payload) => g.ch?.send({ type: 'broadcast', event: 'gc', payload }),
+      setInCall: (on) => { g.inCall = !!on; g.ch?.track({ at: Date.now(), call: !!on }); },
+      name: (cid) => g.members.find((m) => m.number === String(cid).split(':')[0])?.nick,
+    };
+  }
+  const groupOf = (id) => groups.get(id);
+
+  return { callIO, groupOf, start, stop, load, receiveMail, send, receipt, typing, createDialog, menuItems, uploadFile, downloadFile, MAX_GROUP_FILE, list: () => [...groups.values()] };
 }
