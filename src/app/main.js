@@ -578,6 +578,7 @@ function renderShell() {
           <button class="icon-btn" id="chat-menu" title="Opciones">${icon('dots')}</button>
         </header>
         <div class="call-banner hidden" id="call-banner"></div>
+        <div id="ad-slot-chat"></div>
         <div class="chat-body"><div class="log" id="log"></div></div>
         <form class="composer" id="input-form">
           <div class="picker hidden" id="picker"></div>
@@ -667,7 +668,9 @@ function renderShell() {
   };
   renderUpdateStrip();
   setTab(state.tab);
-  mountAds(document.getElementById('ad-slot'), { supabase, platform, t, esc, open: openExternal, number: () => state.account?.number, invite: inviteFriends });
+  const adOpts = { supabase, platform, t, esc, open: openExternal, number: () => state.account?.number, invite: inviteFriends, thin: true };
+  mountAds(document.getElementById('ad-slot'), adOpts);
+  mountAds(document.getElementById('ad-slot-chat'), adOpts); // línea delgada también en los privados y grupos
 }
 /** Si se estaba viendo el final de la conversación, sigue pegado abajo aunque cambie el tamaño
  *  (al abrirse el teclado del móvil, al cargar una foto…): lo último nunca queda tapado. */

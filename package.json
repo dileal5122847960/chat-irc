@@ -37,6 +37,6 @@
     "jsqr": "^1.4.0",
     "qrcode-generator": "^1.5.2"
   },
-  "androidVersion": "1.2.1",
-  "windowsVersion": "1.2.1"
+  "androidVersion": "1.2.2",
+  "windowsVersion": "1.2.2"
 }

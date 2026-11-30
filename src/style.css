@@ -1162,3 +1162,33 @@ button.bn-c:hover { background: #93c5fd; }
 #attach-btn.once-on { position: relative; color: var(--accent); }
 #attach-btn.once-on::after { content: '1'; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; line-height: 1; }
 .once-ico.sm { width: 18px; height: 18px; font-size: 11px; display: inline-grid; place-items: center; margin-right: 8px; }
+
+/* ---------- Marcas de lectura: circulitos con colores de iPhone ---------- */
+:root { --dot-sent: #8e8e93; --dot-delivered: #007aff; --dot-read: #34c759; --dot-failed: #ff3b30; }
+:root[data-theme="dark"] { --dot-sent: #98989d; --dot-delivered: #0a84ff; --dot-read: #30d158; --dot-failed: #ff453a; }
+.tick { display: inline-flex; align-items: center; margin-left: 4px; }
+.tick .dot { width: 9px; height: 9px; border-radius: 50%; display: block; box-sizing: border-box; }
+.tick.queued .dot { border: 1.6px solid var(--dot-sent); background: transparent; }
+.tick.sent .dot { background: var(--dot-sent); }
+.tick.delivered .dot { background: var(--dot-delivered); }
+.tick.read .dot { background: var(--dot-read); }
+.tick.failed { color: var(--dot-failed); }
+.tick.failed .ico { width: 14px; height: 14px; }
+.bub-row.media-msg .tick .dot { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+
+/* ---------- Publicidad en una línea delgada (portada y privados) ---------- */
+.ad-carousel.thin { min-height: 0; height: 30px; margin: 4px 8px; border-radius: 8px; box-shadow: none; }
+.ad-carousel.thin .ad-slide { min-height: 0; height: 30px; padding: 0 8px; gap: 8px; cursor: pointer; }
+.ad-carousel.thin .ad-icon { font-size: .95rem; width: 20px; }
+.ad-carousel.thin .ad-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-carousel.thin .ad-text b { display: inline; font-size: .78rem; }
+.ad-carousel.thin .ad-text small { display: inline; font-size: .74rem; opacity: .85; margin-left: 6px; }
+.ad-carousel.thin .ad-cta { font-size: .68rem; padding: 2px 8px; }
+.ad-carousel.thin .ad-dots { display: none; }
+.ad-carousel.thin .ad-label { position: static; order: -1; display: none; }
+.sidebar .ad-carousel.thin .ad-slide { display: flex; padding: 0 8px; }
+/* En los privados: debajo de la cabecera, solo en conversaciones */
+#ad-slot-chat { flex: none; }
+#ad-slot-chat .ad-carousel.thin { margin: 0; border-radius: 0; height: 26px; }
+#ad-slot-chat .ad-carousel.thin .ad-slide { height: 26px; }
+.app:not(.in-dm) #ad-slot-chat { display: none; }

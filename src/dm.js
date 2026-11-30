@@ -657,7 +657,8 @@ export function createDM(ctx) {
     m.tick = st;
     rerender(w, mid);
   }
-  const tickHtml = (m) => `<span class="tick ${m.tick || 'sent'}" title="${{ queued: 'Enviando…', failed: 'No enviado', sent: 'Enviado', delivered: 'Entregado', read: 'Leído' }[m.tick || 'sent']}">${icon({ queued: 'clock', failed: 'x', delivered: 'line2', read: 'line2' }[m.tick] || 'line1')}</span>`;
+  // Marcas de lectura con circulitos (colores de iPhone): hueco = enviando · gris = enviado · azul = le llegó · verde = leído
+  const tickHtml = (m) => `<span class="tick ${m.tick || 'sent'}" title="${esc(t({ queued: 'Enviando…', failed: 'No enviado', sent: 'Enviado', delivered: 'Entregado', read: 'Leído' }[m.tick || 'sent']))}">${m.tick === 'failed' ? icon('x') : '<i class="dot"></i>'}</span>`;
 
 
   /* ================= Extras de los privados =================

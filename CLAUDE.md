@@ -152,9 +152,8 @@ Saldrán muchas versiones antes de la final: **todas las apps se actualizan sola
   El `lang` de cada mensaje es el **idioma real del texto** (`detectLang()` en el dispositivo de quien escribe; si no está
   claro, el de su interfaz). MyMemory traduce con `autodetect` como origen. Su cupo gratuito es por conexión (diario).
 - **Exportar a PDF:** imprime el log visible en un iframe ("Guardar como PDF").
-- **Marcas de lectura propias** (no ✓✓): una línea **bordó** = aún no le llegó, dos **azules** = le llegó, dos **verdes** =
-  leído; reloj = enviando, ✕ roja = no enviado (iconos `line1`/`line2` en `src/common.js`; colores `--tick-sent`,
-  `--tick-delivered`, `--read-mark`).
+- **Marcas de lectura** (decisión del dueño 30-11, estilo iPhone): **circulitos** — hueco gris = enviando, gris = enviado,
+  azul = le llegó, verde = leído, ✕ roja = no enviado (`tickHtml` en dm.js; colores `--dot-*` al final de style.css).
 - **Chat con amigos limpio** (decisión del dueño): sin avisos de conexión, reconexión ni errores (`sysLine` los omite si
   `w.via === 'user'`, salvo llamadas 📞/📹). El último mensaje queda siempre a la vista (`stickToBottom`, también con teclado).
 - **Foto de perfil, letra y fondo** (`src/profile.js`, decisión del dueño): la foto **solo se ve en privados** y **no pasa
@@ -172,7 +171,8 @@ Saldrán muchas versiones antes de la final: **todas las apps se actualizan sola
   vez en un visor sin guardar ni compartir; al cerrar (o terminar el audio) se borra y se envía `viewed` → «Abierta».
   Quien la envía tampoco conserva la imagen. (No impide capturas de pantalla.)
 - El **nick** también se cambia desde Mi perfil en la app (es de la cuenta: cambia en todos los dispositivos).
-- **Publicidad** (`src/ads.js`): carrusel en la portada de la app y en la barra lateral de la web. Hoy anuncia ChamuFlac
+- **Publicidad** (`src/ads.js`): **línea delgada** (`thin`) en la portada de la app, la barra lateral de la web y debajo de
+  la cabecera de privados/grupos (`#ad-slot-chat`), decisión del dueño 30-11. Hoy anuncia ChamuFlac
   (descargas — enlaces de `app_versions` —, invitar amigos, consejos); cada app oculta su propio anuncio. Para anuncios
   reales, cambiar solo `getSlides()`.
 - **Actitud** (migración 0013): frase de hasta 140 caracteres en `user_private.attitude`, solo para amigos

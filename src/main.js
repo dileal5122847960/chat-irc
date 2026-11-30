@@ -556,6 +556,7 @@ function renderClient() {
         <button class="icon-btn" id="chan-menu" title="Opciones del canal">${icon('dots')}</button>
       </header>
       <div class="call-banner hidden" id="call-banner"></div>
+      <div id="ad-slot-chat"></div>
       <div class="chat-body">
         <div class="log" id="log"></div>
         <aside class="members" id="members"></aside>
@@ -690,10 +691,12 @@ function renderClient() {
   dm.init();
   renderChanList();
   trackLobby();
-  mountAds(document.getElementById('ad-slot'), {
+  const adOpts = {
     supabase, platform: 'web', t, esc, open: (u) => window.open(u, '_blank', 'noopener'),
-    number: () => (state.registered ? state.account?.number : null), invite: inviteFriends,
-  });
+    number: () => (state.registered ? state.account?.number : null), invite: inviteFriends, thin: true,
+  };
+  mountAds(document.getElementById('ad-slot'), adOpts);
+  mountAds(document.getElementById('ad-slot-chat'), adOpts); // línea delgada en los privados
 }
 
 /** Si se estaba viendo el final de la conversación, sigue pegado abajo aunque cambie el tamaño

@@ -48,15 +48,16 @@ export async function mountAds(el, opts) {
   const slides = getSlides({ platform: opts.platform, t: opts.t, links, number: opts.number?.() });
   if (!slides.length) return;
   const { esc } = opts;
-  el.className = 'ad-carousel';
+  // thin: una sola línea delgada (portada y privados); se toca toda la línea
+  el.className = 'ad-carousel' + (opts.thin ? ' thin' : '');
   el.innerHTML = `<div class="ad-track">${slides.map((s) => `
-      <div class="ad-slide" style="background:${s.bg}" data-ad="${s.id}">
+      <div class="ad-slide" style="background:${s.bg}" data-ad="${s.id}" ${opts.thin && s.cta ? `data-ad-go="${s.id}"` : ''}>
         <span class="ad-icon" aria-hidden="true">${s.icon}</span>
         <span class="ad-text"><b>${esc(s.title)}</b><small>${esc(s.text)}</small></span>
         ${s.cta ? `<button type="button" class="ad-cta" data-ad-go="${s.id}">${esc(s.cta)}</button>` : ''}
       </div>`).join('')}</div>
     <div class="ad-dots">${slides.map((s, i) => `<button type="button" data-ad-dot="${i}" aria-label="${i + 1}"></button>`).join('')}</div>
-    <span class="ad-label">${esc(opts.t('Publicidad'))}</span>`;
+    <span class="ad-label">${esc(opts.t(opts.thin ? 'Anuncio' : 'Publicidad'))}</span>`;
   const track = el.querySelector('.ad-track');
   let i = 0, timer = null;
   const go = (n) => {

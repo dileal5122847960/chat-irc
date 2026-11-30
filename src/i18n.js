@@ -614,6 +614,7 @@ const ENTRIES = [
   ['Ver una vez', 'View once', 'Ver uma vez', 'Voir une fois', 'Visualizza una volta'],
   ['La próxima foto, video o audio', 'Your next photo, video or audio', 'A próxima foto, vídeo ou áudio', 'Ta prochaine photo, vidéo ou audio', 'La prossima foto, video o audio'],
   ['Adjuntar: galería, archivo, juegos…', 'Attach: gallery, file, games…', 'Anexar: galeria, arquivo, jogos…', 'Joindre : galerie, fichier, jeux…', 'Allega: galleria, file, giochi…'],
+  ['Anuncio', 'Ad', 'Anúncio', 'Annonce', 'Annuncio'],
   ['Ahora son amigos.', 'You are now friends.', 'Agora vocês são amigos.', 'Vous êtes maintenant amis.', 'Ora siete amici.'],
   ['Solo puedes hablar con tus amigos.', 'You can only talk to your friends.', 'Você só pode conversar com seus amigos.', 'Tu ne peux parler qu’avec tes amis.', 'Puoi parlare solo con i tuoi amici.'],
   ['Nota de voz', 'Voice note', 'Mensagem de voz', 'Message vocal', 'Nota vocale'],
