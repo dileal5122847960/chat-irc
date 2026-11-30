@@ -276,7 +276,7 @@ export function createDM(ctx) {
     if (w.group) return t('{n} personas', { n: w.group.members.length });
     return {
       pending: w.via === 'user' ? 'Conectando…' : 'Esperando respuesta…', connecting: 'Conectando…',
-      offline: canMail(w) ? 'sin conexión · tus mensajes le llegarán al conectarse' : 'sin conexión', open: w.relay ? 'en línea · vía servidor (sin cifrado de extremo a extremo)' : 'en línea · cifrado de extremo a extremo',
+      offline: 'sin conexión', open: w.relay ? 'en línea · vía servidor (sin cifrado de extremo a extremo)' : 'en línea · cifrado de extremo a extremo',
       away: 'reconectando…', closed: 'Conversación cerrada', rejected: 'No disponible',
     ...(w.status === 'open' && w.typingUntil > Date.now() ? { open: 'escribiendo…' } : {}),
     }[w.status] || '';
@@ -297,7 +297,7 @@ export function createDM(ctx) {
     const writable = open || canMail(w);
     const input = document.getElementById('input');
     input.disabled = !writable;
-    input.placeholder = open ? `Mensaje privado para ${w.peer.nick}` : writable ? t('Mensaje para {nick} (le llegará al conectarse)', { nick: w.peer.nick }) : statusText(w);
+    input.placeholder = writable ? t('Mensaje') : statusText(w);
     document.getElementById('attach-btn').disabled = !open;
     const cb = document.getElementById('cam-btn'); if (cb) cb.disabled = !open;
     document.getElementById('mic-btn').disabled = !open;
@@ -305,6 +305,7 @@ export function createDM(ctx) {
     const tb = document.getElementById('tools-btn'); if (tb) tb.disabled = !open;
     const ob = document.getElementById('once-btn');
     if (ob) { ob.disabled = !open; ob.classList.toggle('on', open && onceMode); }
+    document.getElementById('attach-btn')?.classList.toggle('once-on', open && onceMode);
   }
   /** Llamado por la app al mostrar esta ventana. */
   function onActivate(w) {
@@ -1820,7 +1821,7 @@ export function createDM(ctx) {
   function syncGroupComposer(w) {
     const input = document.getElementById('input');
     input.disabled = false;
-    input.placeholder = t('Mensaje en {grupo}', { grupo: w.group.name });
+    input.placeholder = t('Mensaje');
     const tb = document.getElementById('tools-btn'); if (tb) tb.disabled = false; // juegos
     for (const id of ['attach-btn', 'cam-btn', 'mic-btn']) { const b = document.getElementById(id); if (b) b.disabled = false; }
     const ob = document.getElementById('once-btn'); if (ob) { ob.disabled = true; ob.classList.remove('on'); } // «una vez»: solo en privados

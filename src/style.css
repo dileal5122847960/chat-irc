@@ -1154,3 +1154,11 @@ button.bn-c:hover { background: #93c5fd; }
 .fwd-item:hover { background: var(--hover, rgba(127, 127, 127, .1)); }
 .fwd-item .avatar { width: 34px; height: 34px; }
 .msg-actions .ma-btns { flex-wrap: wrap; }
+
+/* ---------- Cuadro de texto de los privados: emoji · texto · clip · cámara · micrófono ---------- */
+.input-wrap .in-menu { display: none !important; }            /* «+» y «1» están en el menú del clip */
+.app.in-dm .input-wrap.has-text #attach-btn, .app.in-dm .input-wrap.has-text #cam-btn { display: none; } /* al escribir, todo el lugar para el texto */
+.app.in-dm .input-wrap #input { min-width: 0; flex: 1; }
+#attach-btn.once-on { position: relative; color: var(--accent); }
+#attach-btn.once-on::after { content: '1'; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; line-height: 1; }
+.once-ico.sm { width: 18px; height: 18px; font-size: 11px; display: inline-grid; place-items: center; margin-right: 8px; }

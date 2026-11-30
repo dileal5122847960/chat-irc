@@ -565,11 +565,11 @@ function renderClient() {
         <div class="input-wrap">
           <button type="button" class="icon-btn action-toggle" id="action-btn" title="Escribir como acción (* tu_nick hace algo)">${icon('sparkle')}</button>
           <button type="button" class="icon-btn dm-only" id="emoji-btn" title="Emojis y stickers">${icon('smile')}</button>
-          <button type="button" class="icon-btn dm-only" id="attach-btn" title="Enviar foto, vídeo o documento">${icon('clip')}</button>
-            <button type="button" class="icon-btn dm-only" id="cam-btn" title="Cámara: sacar foto o grabar video">${icon('camera')}</button>
-          <button type="button" class="icon-btn dm-only" id="tools-btn" title="Juegos, pizarra, ubicación y zumbido">${icon('plus')}</button>
-            <button type="button" class="icon-btn dm-only once-btn" id="once-btn" title="Una sola vez: la próxima foto o vídeo se podrá ver una vez, y el audio, escuchar una vez"><span class="once-ico">1</span></button>
           <input id="input" autocomplete="off" spellcheck="true" maxlength="${MAX_MSG}" placeholder="Escribe un mensaje…">
+          <button type="button" class="icon-btn dm-only" id="attach-btn" title="Adjuntar: galería, archivo, juegos…">${icon('clip')}</button>
+          <button type="button" class="icon-btn dm-only" id="cam-btn" title="Cámara: sacar foto o grabar video">${icon('camera')}</button>
+          <button type="button" class="icon-btn dm-only in-menu" id="tools-btn" title="Juegos, pizarra, ubicación y zumbido">${icon('plus')}</button>
+          <button type="button" class="icon-btn dm-only once-btn in-menu" id="once-btn" title="Una sola vez: la próxima foto o vídeo se podrá ver una vez, y el audio, escuchar una vez"><span class="once-ico">1</span></button>
           <button type="button" class="icon-btn dm-only" id="mic-btn" title="Grabar nota de voz">${icon('mic')}</button>
           <button class="send" type="submit" title="Enviar">${icon('send')}</button>
         </div>
@@ -650,10 +650,14 @@ function renderClient() {
       const f = mobile ? await nativeCapture(kind) : await cameraDialog({ t, esc, icon, mode: kind });
       if (f && state.windows.get(w.key)) dm.sendFile(w, f);
     };
-    openMenu(e.currentTarget, [
+    const anchor = e.currentTarget;
+    openMenu(anchor, [
       { label: 'Galería o archivo', icon: 'image', onClick: () => document.getElementById('file-input').click() },
       { label: 'Sacar foto', icon: 'camera', onClick: () => camera('photo') },
       { label: 'Grabar video', icon: 'video', onClick: () => camera('video') },
+      '-',
+      { label: w.group ? 'Juegos' : 'Juegos, pizarra, ubicación…', icon: 'plus', onClick: () => dm.openTools(w, anchor) },
+      ...(w.group ? [] : [{ label: 'Ver una vez', lead: '<span class="once-ico sm">1</span>', hint: t('La próxima foto, video o audio'), chosen: dm.isOnceMode(), onClick: () => dm.setOnceMode(!dm.isOnceMode()) }]),
     ]);
   };
   document.getElementById('file-input').onchange = (e) => {
@@ -1552,6 +1556,7 @@ const dmCtx = {
   photos, // foto de perfil (solo privados): viaja directamente entre las dos personas
   onOnceChange: (on) => {
     document.getElementById('once-btn')?.classList.toggle('on', on);
+    document.getElementById('attach-btn')?.classList.toggle('once-on', on);
     if (on) toast(t('La próxima foto o vídeo se podrá ver una sola vez, y el próximo audio, escuchar una sola vez.'));
   },
   myProfile: () => (state.registered && state.account ? { first: state.account.firstName, last: state.account.lastName, attitude: state.account.attitude } : null),
