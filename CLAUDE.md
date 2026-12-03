@@ -297,6 +297,22 @@ archivo esté en Releases). Subir `androidVersion` / `windowsVersion` en package
 - **Para que el dueño confirme en dispositivos reales:** cámara del teléfono (1.1.3+), Guardar/Compartir en Android,
   PDF en Android (Documentos/ChamuFlac), avisos push de grupos y del navegador, Momentos con foto entre teléfonos.
 
+## ⏸ EN PAUSA desde el 03-12-2026 (para retomar)
+
+- **Publicado en main:** web 1.2.0 + apps **Android/Windows 1.2.4**. Migraciones **0001–0017** aplicadas. Captcha Turnstile activo.
+- **Hecho 30-11 → 1.2.x:** archivos en grupos (0017, Storage `group-files`, 7 días), videollamadas en grupos de amigos
+  (`groupcall.js` con `ctx.groupIO` → `groups.callIO`), huella (`@capgo/capacitor-native-biometric`, `pinbio:<uid>`),
+  llamada a pantalla completa (Android nativo: `CallMessagingService`, `CallActionReceiver`, `MainActivity` sobre el bloqueo;
+  deep link `com.chamuflac.app://call`; la función `push` manda las llamadas de Android **solo con datos**), cuadro de texto
+  emoji·texto·clip·cámara·micrófono (el «+» y «una vez» en el menú del clip), circulitos de leído, deslizar para responder,
+  publicidad abajo de todo.
+- **Sin confirmar por el dueño:** que haya compilado la 1.2.4 y actualizado `app_versions`; que haya desplegado la función
+  `push` de la 1.2.0 (sin ella no hay pantalla completa); huella y pantalla completa en su teléfono; archivos/llamadas en grupos.
+  (Su teléfono dejó de sonar por el parlante; con la app desinstalada sigue igual → no es por ChamuFlac.)
+- **Pruebas con cuenta:** sesiones guardadas de Playwright en el scratchpad (`sesiones/A.json`, `B.json`) — pueden haberse
+  borrado; si no están, pedir al dueño que desactive el captcha unos minutos para iniciar sesión y guardarlas de nuevo.
+- **Ideas pendientes:** ver la lista «Pendiente / ideas siguientes» de arriba (iPhone, RLS de canales, borrar cuentas de prueba…).
+
 ## Ideas propuestas (no hechas)
 
 Blindar Realtime con canales privados/RLS (hoy los mensajes, cargos temporales y expulsiones no los
