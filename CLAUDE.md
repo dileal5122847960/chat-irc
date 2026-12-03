@@ -318,3 +318,9 @@ archivo esté en Releases). Subir `androidVersion` / `windowsVersion` en package
 Blindar Realtime con canales privados/RLS (hoy los mensajes, cargos temporales y expulsiones no los
 verifica el servidor), bloqueos (ban), captcha contra bots, notificaciones del navegador, traducir el
 tema de los canales y las páginas legales.
+
+## Proyecto nuevo: Itinerarios (desde el 03-12-2026)
+
+Generador de itinerarios de viaje. Repo **`dileal5122847960/Itinerarios`** (rama de trabajo `base`; `main` publica en
+https://itinerarios-pied.vercel.app). Next.js + Gemini. Usa el **mismo Supabase** que ChamuFlac (tablas con prefijo `itin_`).
+Todas las notas y el estado para retomar están en el `CLAUDE.md` de ese repositorio (sección «⏸ Pausa»).
